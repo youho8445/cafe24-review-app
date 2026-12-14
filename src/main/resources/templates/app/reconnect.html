@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>다시 연결해 주세요</title><th:block th:replace="~{layout-style :: style}"/></head>
+<body>
+<h1 th:text="${installed} ? '카페24 연결이 끊겼어요' : '카페24와 연결해 주세요'">카페24 연결이 끊겼어요</h1>
+<div class="card">
+  <p th:if="${installed}">
+    쇼핑몰 <strong th:text="${mallId}">mall</strong>의 연결 권한이 만료됐어요.
+    오래 사용하지 않았거나 권한이 바뀌면 생길 수 있어요. 아래 버튼으로 다시 연결하면 리뷰 요청과 적립금 지급이 이어서 동작해요.
+  </p>
+  <p th:unless="${installed}">쇼핑몰 <strong th:text="${mallId}">mall</strong>의 연결 정보가 없어요. 권한에 동의하면 바로 시작할 수 있어요.</p>
+  <form method="post" action="/app/reconnect">
+    <button type="submit">카페24와 다시 연결하기</button>
+  </form>
+</div>
+</body>
+</html>

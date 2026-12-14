@@ -1,0 +1,13 @@
+# Railway 운영 프로필 (SPRING_PROFILES_ACTIVE=prod)
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: none   # 카페24 관리자 안에서 열릴 때도 세션 쿠키가 전달되도록
+
+logging:
+  structured:
+    format:
+      console: ecs        # JSON 구조화 로그

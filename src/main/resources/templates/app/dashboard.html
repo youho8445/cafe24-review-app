@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>리뷰 수집 앱</title><th:block th:replace="~{layout-style :: style}"/></head>
+<body>
+<h1>리뷰 수집 앱</h1>
+<div class="card">
+  <p>쇼핑몰 <strong th:text="${mallId}">mall</strong>과 연결돼 있어요.</p>
+  <dl>
+    <dt>access token 만료</dt><dd th:text="${token.accessExpiresAt}">-</dd>
+    <dt>refresh token 만료</dt><dd th:text="${token.refreshExpiresAt}">-</dd>
+    <dt>권한</dt><dd th:text="${token.scopes}">-</dd>
+  </dl>
+</div>
+</body>
+</html>

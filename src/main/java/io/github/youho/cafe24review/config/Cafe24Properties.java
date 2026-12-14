@@ -1,0 +1,39 @@
+package io.github.youho.cafe24review.config;
+
+import java.time.Duration;
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * 카페24 앱 설정.
+ *
+ * @param clientId 개발자센터에서 발급한 Client ID
+ * @param clientSecret 개발자센터에서 발급한 Client Secret (환경변수로만 주입)
+ * @param redirectUri 개발자센터에 등록한 Redirect URI (HTTPS)
+ * @param scopes 요청할 권한 목록
+ * @param apiBaseUrlTemplate 몰별 API 주소 템플릿. %s 자리에 mall_id가 들어간다. 테스트에서는 WireMock 주소로 바꾼다.
+ * @param launch 앱 실행(App URL) 검증 설정
+ * @param stateTtl OAuth state 유효 시간
+ */
+@ConfigurationProperties("cafe24")
+public record Cafe24Properties(
+    String clientId,
+    String clientSecret,
+    String redirectUri,
+    List<String> scopes,
+    String apiBaseUrlTemplate,
+    Launch launch,
+    Duration stateTtl) {
+
+  /**
+   * @param hmacMode ENFORCE(기본): 서명이 맞지 않으면 403. REPORT_ONLY: 불일치를 로그로만 남기고 통과. 서명 방식이 미확정인 동안
+   *     테스트몰에서만 쓴다.
+   * @param timestampTolerance 실행 timestamp 허용 오차
+   */
+  public record Launch(HmacMode hmacMode, Duration timestampTolerance) {}
+
+  public enum HmacMode {
+    ENFORCE,
+    REPORT_ONLY
+  }
+}

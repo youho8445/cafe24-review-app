@@ -1,0 +1,10 @@
+{
+  "targets": [
+    {
+      "name": "app",
+      "cwd": ".",
+      "typecheck": "./gradlew compileJava compileTestJava -q",
+      "build": "./gradlew test spotlessCheck -q"
+    }
+  ]
+}
