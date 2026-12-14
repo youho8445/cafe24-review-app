@@ -1,10 +1,10 @@
 # cafe24-review-app
 
-카페24 쇼핑몰용 구매 후기 수집 앱. 1주차 범위는 설치(OAuth), 토큰 보관·갱신, 재연결 화면, 배포·CI.
+카페24 쇼핑몰용 구매 후기 수집 앱. 포트폴리오 전용 프로젝트. 1주차 범위는 설치(OAuth), 토큰 보관·갱신, 재연결 화면, CI.
 
 ## 스택
 
-Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB Cloud Starter(MySQL 호환), Railway Hobby.
+Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB(MySQL 호환, 로컬은 Docker, 클라우드는 TiDB Cloud Starter). 개발 중에는 상시 배포 없이 로컬 + ngrok 무료 터널로 카페24 테스트 설치를 한다(비용 0원).
 
 ## 구조
 
@@ -38,7 +38,8 @@ Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB Cloud Starter(MySQL 호환), 
 
 `aigate.config.json`이 들어 있다. 설치는 [aigate README](https://github.com/youho8445/aigate) 순서대로 tarball을 `vendor/`에 넣고 `npm install --save-dev ./vendor/aigate-<version>.tgz`, `npx aigate install`. 로컬 게이트는 컴파일·단위 테스트·포맷만 보고, Docker가 필요한 통합 테스트는 CI가 맡는다.
 
-## 배포·심사
+## 실행·배포·심사
 
-- [docs/DEPLOY.md](docs/DEPLOY.md)
+- [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md): 로컬 실행 + ngrok 무료 터널로 테스트몰 설치 (Windows 기준, 개발 단계 기본)
+- [docs/DEPLOY.md](docs/DEPLOY.md): 데모 배포용(Railway). 개발 완료 후 다시 결정
 - [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md)

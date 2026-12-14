@@ -13,7 +13,7 @@ spring:
 
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework   # Railway 프록시 뒤에서 https 스킴 유지
+  forward-headers-strategy: framework   # 터널(ngrok)·Railway 프록시 뒤에서 https 스킴 유지
   servlet:
     session:
       timeout: 2h

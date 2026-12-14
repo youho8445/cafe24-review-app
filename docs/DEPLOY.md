@@ -1,6 +1,8 @@
-# 배포 (Railway Hobby + TiDB Cloud Starter)
+# 데모 배포용 (Railway Hobby + TiDB Cloud Starter)
 
-1주차 첫 작업. 카페24 개발자센터에 App URL과 Redirect URI를 넣으려면 HTTPS 주소가 먼저 있어야 해서, 앱 등록보다 배포가 앞선다.
+> **데모 배포용 문서.** 2026-12-14 포트폴리오 전용으로 바꾸면서 개발 단계에서는 상시 배포를 하지 않는다(비용 0원). 개발과 테스트몰 설치는 [LOCAL_DEV.md](LOCAL_DEV.md)(로컬 실행 + ngrok 무료 터널)로 한다. Railway 배포 여부는 개발이 끝난 뒤 데모용으로 다시 정한다. 아래 절차는 그때 쓰려고 남겨 둔다.
+
+데모 배포를 하면 카페24 개발자센터의 App URL과 Redirect URI를 터널 주소에서 Railway 도메인으로 바꿔야 한다(5번).
 
 ## 순서
 
@@ -8,7 +10,7 @@
 2. **Railway 프로젝트**: GitHub 저장소 `cafe24-review-app`을 연결한다. `railway.json`이 Dockerfile 빌드와 `/actuator/health` 헬스체크를 지정한다.
 3. **변수(1차, 더미 카페24 값)**: 아래 표대로 넣는다. 카페24 값은 아직 없으니 `CAFE24_CLIENT_ID=pending`, `CAFE24_CLIENT_SECRET=pending`으로 둔다. 앱은 기동되고 헬스체크가 통과한다.
 4. **도메인**: Settings > Networking에서 Railway 도메인을 생성한다(HTTPS 자동).
-5. **카페24 개발자센터 앱 등록**
+5. **카페24 개발자센터 주소 변경**(앱은 LOCAL_DEV.md에서 이미 등록됨): STEP 1 개발정보관리에서 아래 값으로 바꾼다
    - App URL: `https://<도메인>/cafe24/launch`
    - Redirect URI: `https://<도메인>/cafe24/oauth/callback`
    - 권한: `application.yml`의 `cafe24.scopes` 목록과 대조해 이름을 확정한다(미확인).

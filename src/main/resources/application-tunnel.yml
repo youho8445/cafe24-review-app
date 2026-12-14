@@ -1,0 +1,9 @@
+# 로컬 실행 + HTTPS 터널(ngrok)로 카페24 테스트 설치를 할 때 쓰는 프로필 (SPRING_PROFILES_ACTIVE=tunnel)
+# 터널이 https로 받아 주므로 운영과 같은 쿠키 설정을 쓴다. prod가 아니라서 REPORT_ONLY가 별도 플래그 없이 허용된다.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: none   # 카페24 관리자 안에서 열릴 때도 세션 쿠키가 전달되도록
