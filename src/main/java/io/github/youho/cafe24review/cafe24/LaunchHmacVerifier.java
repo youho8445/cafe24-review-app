@@ -12,9 +12,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.slf4j.Logger;
@@ -37,7 +40,8 @@ import org.springframework.stereotype.Component;
  *
  * <p>테스트몰 실행 쿼리 원문을 받으면 {@link #canonicalString(String)}과 timestamp 단위를 확정하고, 이 주석과
  * LaunchHmacVerifierTest의 "미확정" 표시를 정리한다. 확정 전 테스트몰에서는 cafe24.launch.hmac-mode=REPORT_ONLY로 두면 불일치를
- * 로그로 남기고 통과시킨다. 운영에서는 반드시 ENFORCE.
+ * 로그로 남기고 통과시킨다(로그에는 일치하는 후보 방식 이름과 가린 쿼리만 남는다). 운영에서는 반드시 ENFORCE이고, prod 프로필에서 REPORT_ONLY는
+ * LaunchModeGuard가 막는다.
  */
 @Component
 public class LaunchHmacVerifier {
@@ -75,21 +79,93 @@ public class LaunchHmacVerifier {
 
     if (!hmacOk || !timeOk) {
       if (props.launch().hmacMode() == HmacMode.REPORT_ONLY) {
-        // 서명 방식 확정용 로그. Client Secret은 남기지 않는다.
+        // 서명 방식 확정용 로그. Client Secret, hmac 값(그 자체로 2시간 동안 유효한 서명), user_id·user_name은 남기지 않는다.
+        // 대신 후보 서명 방식 중 무엇이 받은 hmac과 맞는지를 남겨, 원문 없이도 방식을 확정할 수 있게 한다.
         log.warn(
             "launch verification mismatch (REPORT_ONLY) mall_id={} hmacOk={} timeOk={}"
-                + " canonical=[{}] expected={} received={}",
+                + " timestamp_digits={} matched_schemes={} query=[{}]",
             mallId,
             hmacOk,
             timeOk,
-            canonicalString(rawQuery),
-            expected,
-            received);
+            digits(params.get("timestamp")),
+            matchingSchemes(rawQuery, received),
+            redact(rawQuery));
       } else {
         throw new InvalidLaunchException(hmacOk ? "timestamp out of range" : "hmac mismatch");
       }
     }
     return new LaunchParams(mallId, params.get("user_id"), params.get("shop_no"));
+  }
+
+  /** 로그에 남겨도 되는 파라미터. 나머지 값은 가린다(키 이름과 순서는 남긴다). */
+  private static final Set<String> LOGGABLE =
+      Set.of("mall_id", "shop_no", "lang", "is_multi_shop", "user_type", "timestamp");
+
+  /** 실행 쿼리를 로그용으로 가린다. hmac·user_id·user_name 등 허용 목록 밖의 값은 ***로 바꾼다. */
+  static String redact(String rawQuery) {
+    List<String> out = new ArrayList<>();
+    for (String pair : rawQuery.split("&")) {
+      if (pair.isEmpty()) {
+        continue;
+      }
+      int eq = pair.indexOf('=');
+      String key = eq < 0 ? pair : pair.substring(0, eq);
+      String decodedKey = URLDecoder.decode(key, StandardCharsets.UTF_8);
+      out.add(LOGGABLE.contains(decodedKey) ? pair : key + "=***");
+    }
+    return String.join("&", out);
+  }
+
+  /**
+   * 미확정 서명 방식 후보 중 받은 hmac과 일치하는 것. 값은 남기지 않고 후보 이름만 돌려준다.
+   *
+   * <p>후보: 받은 순서/키 정렬 × 원문 인코딩/디코딩 값 × Base64/hex.
+   */
+  List<String> matchingSchemes(String rawQuery, String received) {
+    List<String> matched = new ArrayList<>();
+    if (received == null || received.isEmpty()) {
+      return matched;
+    }
+    Map<String, String> candidates = new LinkedHashMap<>();
+    List<String> pairs = new ArrayList<>();
+    for (String pair : rawQuery.split("&")) {
+      if (!pair.isEmpty() && !pair.startsWith("hmac=") && !pair.equals("hmac")) {
+        pairs.add(pair);
+      }
+    }
+    List<String> sorted = new ArrayList<>(pairs);
+    sorted.sort(Comparator.comparing(p -> p.indexOf('=') < 0 ? p : p.substring(0, p.indexOf('='))));
+    candidates.put("received-order/raw", String.join("&", pairs));
+    candidates.put("sorted/raw", String.join("&", sorted));
+    candidates.put("received-order/decoded", decodeAll(pairs));
+    candidates.put("sorted/decoded", decodeAll(sorted));
+    for (var candidate : candidates.entrySet()) {
+      byte[] digest = digest(candidate.getValue());
+      if (constantTimeEquals(Base64.getEncoder().encodeToString(digest), received)) {
+        matched.add(candidate.getKey() + "/base64");
+      }
+      if (constantTimeEquals(HexFormat.of().formatHex(digest), received.toLowerCase())) {
+        matched.add(candidate.getKey() + "/hex");
+      }
+    }
+    return matched;
+  }
+
+  private static String decodeAll(List<String> pairs) {
+    List<String> decoded = new ArrayList<>();
+    for (String pair : pairs) {
+      decoded.add(URLDecoder.decode(pair, StandardCharsets.UTF_8));
+    }
+    return String.join("&", decoded);
+  }
+
+  private static boolean constantTimeEquals(String a, String b) {
+    return MessageDigest.isEqual(
+        a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static int digits(String timestamp) {
+    return timestamp == null ? 0 : timestamp.length();
   }
 
   /** 미확정: 서명 대상 문자열. hmac 파라미터만 빼고 받은 순서·인코딩 그대로 이어 붙인다. */
@@ -105,12 +181,15 @@ public class LaunchHmacVerifier {
   }
 
   String sign(String canonical) {
+    return Base64.getEncoder().encodeToString(digest(canonical));
+  }
+
+  private byte[] digest(String canonical) {
     try {
       Mac mac = Mac.getInstance("HmacSHA256");
       mac.init(
           new SecretKeySpec(props.clientSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-      byte[] digest = mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
-      return Base64.getEncoder().encodeToString(digest);
+      return mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
     } catch (NoSuchAlgorithmException | InvalidKeyException e) {
       throw new IllegalStateException(e);
     }

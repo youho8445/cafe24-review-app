@@ -12,9 +12,10 @@
    - App URL: `https://<도메인>/cafe24/launch`
    - Redirect URI: `https://<도메인>/cafe24/oauth/callback`
    - 권한: `application.yml`의 `cafe24.scopes` 목록과 대조해 이름을 확정한다(미확인).
-6. **변수(2차, 실제 값)**: `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`를 실제 값으로 바꾸고 재배포한다. 서명 방식 확정 전까지 테스트몰에서는 `CAFE24_LAUNCH_HMAC_MODE=REPORT_ONLY`.
+6. **변수(2차, 실제 값)**: `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`를 실제 값으로 바꾸고 재배포한다. 서명 방식 확정 전 테스트몰 확인용으로만 `CAFE24_LAUNCH_HMAC_MODE=REPORT_ONLY`와 `ALLOW_INSECURE_LAUNCH=true`를 함께 넣는다. prod 프로필에서 REPORT_ONLY만 넣으면 앱이 기동을 거부한다.
 7. **CI 연동**: Railway 서비스 설정에서 "Wait for CI"를 켜서 GitHub Actions가 통과한 커밋만 배포되게 한다.
-8. **테스트몰 설치**: 테스트몰에서 앱을 실행하고, 로그의 `launch hmac mismatch` 경고에 찍힌 실행 쿼리 원문으로 서명 방식을 확정한다. 확정되면 `ENFORCE`로 돌린다.
+8. **테스트몰 설치**: 테스트몰에서 앱을 실행하고 `launch verification mismatch` 경고의 `matched_schemes`를 본다. 후보 방식 중 맞은 것이 찍히면 그 방식으로 확정하고, 비어 있으면 브라우저에서 실행 URL 원문을 받아 따로 확인한다. 로그에는 hmac 값, user_id, user_name이 `***`로 가려져 남는다. 확정되면 `ENFORCE`로 돌리고 `ALLOW_INSECURE_LAUNCH`를 지운다.
+9. **심사 요청 전**: [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)를 전부 확인한다.
 
 ## 변수
 
@@ -25,7 +26,8 @@
 | `TOKEN_ENCRYPTION_KEY` | `openssl rand -base64 32` 결과. 바꾸면 모든 몰이 재연결해야 한다 |
 | `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET` | 개발자센터 앱 정보 |
 | `CAFE24_REDIRECT_URI` | `https://<도메인>/cafe24/oauth/callback` |
-| `CAFE24_LAUNCH_HMAC_MODE` | 테스트몰 확정 전 `REPORT_ONLY`, 이후 `ENFORCE` |
+| `CAFE24_LAUNCH_HMAC_MODE` | 기본 `ENFORCE`. 테스트몰 확인 중에만 `REPORT_ONLY` |
+| `ALLOW_INSECURE_LAUNCH` | prod에서 `REPORT_ONLY`를 허용하는 플래그. 확인이 끝나면 반드시 삭제 |
 
 `PORT`는 Railway가 넣어 준다. `SPRING_PROFILES_ACTIVE=prod`는 Dockerfile에 들어 있다(쿠키 Secure·SameSite=None, JSON 로그).
 

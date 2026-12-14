@@ -19,7 +19,7 @@ Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB Cloud Starter(MySQL 호환), 
 
 ## 미확정
 
-- **실행 hmac 서명 방식**: 공식 문서에서 서명 대상 문자열을 찾지 못해 2차 자료 방식(쿼리에서 `hmac`을 뺀 원문, HMAC-SHA256, client secret, base64)으로 구현했다. 테스트몰 실행 쿼리 원문으로 확정한다. 그 전엔 테스트몰에서 `REPORT_ONLY`.
+- **실행 hmac 서명 방식**: 공식 문서에서 서명 대상 문자열을 찾지 못해 2차 자료 방식(쿼리에서 `hmac`을 뺀 원문, HMAC-SHA256, client secret, base64)으로 구현했다. 테스트몰 실행 쿼리 원문으로 확정한다. 그 전엔 테스트몰에서 `REPORT_ONLY`. prod 프로필에서 `REPORT_ONLY`는 `ALLOW_INSECURE_LAUNCH=true` 없이는 기동되지 않는다. 이 모드의 로그에는 hmac 값과 user_id·user_name이 가려지고, 후보 서명 방식 중 맞은 것의 이름(`matched_schemes`)이 남는다.
 - **timestamp 단위**: 초(10자리)·밀리초(13자리) 모두 받는다. 허용 오차 ±2시간.
 - **권한(scope) 이름**: `application.yml`의 목록을 개발자센터 권한 목록과 대조해 확정한다.
 
@@ -38,6 +38,7 @@ Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB Cloud Starter(MySQL 호환), 
 
 `aigate.config.json`이 들어 있다. 설치는 [aigate README](https://github.com/youho8445/aigate) 순서대로 tarball을 `vendor/`에 넣고 `npm install --save-dev ./vendor/aigate-<version>.tgz`, `npx aigate install`. 로컬 게이트는 컴파일·단위 테스트·포맷만 보고, Docker가 필요한 통합 테스트는 CI가 맡는다.
 
-## 배포
+## 배포·심사
 
-[docs/DEPLOY.md](docs/DEPLOY.md)
+- [docs/DEPLOY.md](docs/DEPLOY.md)
+- [docs/REVIEW_CHECKLIST.md](docs/REVIEW_CHECKLIST.md)

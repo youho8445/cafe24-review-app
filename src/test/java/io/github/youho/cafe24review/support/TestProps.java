@@ -21,7 +21,7 @@ public final class TestProps {
         "https://app.example/cafe24/oauth/callback",
         List.of("mall.read_store", "mall.read_order"),
         "https://%s.cafe24api.com",
-        new Cafe24Properties.Launch(mode, Duration.ofHours(2)),
+        new Cafe24Properties.Launch(mode, Duration.ofHours(2), false),
         Duration.ofMinutes(10));
   }
 
