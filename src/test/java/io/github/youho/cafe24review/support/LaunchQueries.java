@@ -6,7 +6,7 @@ import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** 2차 자료 방식(미확정)으로 서명한 실행 쿼리를 만든다. */
+/** 확정된 방식(인코딩 원문, HMAC-SHA256, Base64, 10자리 초)으로 서명한 실행 쿼리를 만든다. 파라미터는 키 순서다. */
 public final class LaunchQueries {
 
   private LaunchQueries() {}

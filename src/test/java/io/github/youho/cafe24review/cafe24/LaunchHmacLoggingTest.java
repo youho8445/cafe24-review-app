@@ -72,7 +72,7 @@ class LaunchHmacLoggingTest {
   }
 
   @Test
-  void 키_정렬_방식으로_서명돼_있으면_그_후보를_찾아낸다() {
+  void 키_정렬_방식으로만_맞으면_통과시키고_정렬_후보만_찍는다() {
     String unsigned = "user_id=myshop&mall_id=myshop&timestamp=" + NOW.getEpochSecond();
     String sorted = "mall_id=myshop&timestamp=" + NOW.getEpochSecond() + "&user_id=myshop";
     String query =
@@ -83,7 +83,11 @@ class LaunchHmacLoggingTest {
 
     verifier.verify(query);
 
-    assertThat(loggedText()).contains("hmacOk=false").contains("sorted/raw/base64");
+    assertThat(loggedText())
+        .contains("launch verified")
+        .contains("sorted/raw/base64")
+        .doesNotContain("received-order/raw/base64")
+        .doesNotContain("hmacOk=false");
   }
 
   @Test

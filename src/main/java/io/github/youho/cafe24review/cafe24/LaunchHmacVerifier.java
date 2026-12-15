@@ -30,22 +30,24 @@ import org.springframework.stereotype.Component;
  * <p>카페24는 셀러가 관리자에서 앱을 열 때 App URL에 mall_id, user_id, timestamp, hmac 등을 붙여 보낸다. 이 값을 검증하지 않고
  * mall_id를 믿으면, 누구나 쿼리만 바꿔 다른 쇼핑몰의 설정·통계 화면을 열 수 있다.
  *
- * <p><b>미확정(UNCONFIRMED)</b>: 서명 대상 문자열 명세를 카페24 공식 문서에서 확인하지 못했다. 지금 구현은 2차 자료 방식이다.
+ * <p><b>서명 방식(2026-12-15, 테스트몰 로그로 확정한 부분과 남은 부분)</b>
  *
  * <ul>
- *   <li>키: Client Secret, 알고리즘: HMAC-SHA256, 인코딩: Base64
- *   <li>서명 대상: 받은 쿼리 문자열에서 hmac 파라미터만 뺀 나머지를 받은 순서·인코딩 그대로 &amp;로 이은 값 (추정)
- *   <li>timestamp 허용 오차: ±2시간, 단위는 초로 보고 13자리면 밀리초로 처리 (추정)
+ *   <li>키: Client Secret, 알고리즘: HMAC-SHA256
+ *   <li><b>확정</b>: 서명 대상은 받은 쿼리에서 hmac 파라미터만 뺀 나머지를 인코딩된 원문(raw) 그대로 &amp;로 이은 값이고, 결과는 Base64다.
+ *       timestamp는 10자리 초다.
+ *   <li><b>구분 불가</b>: 파라미터 순서. 카페24가 파라미터를 이미 키 순서로 보내서 "받은 순서"와 "키 정렬"이 같은 문자열이 된다. 공식 문서에도 순서 명세가
+ *       없다. 그래서 둘 중 하나만 맞으면 통과시킨다. 둘 다 Client Secret 없이는 만들 수 없는 서명이라 보안 손실은 없고, 카페24가 보내는 순서를 바꿔도
+ *       깨지지 않는다.
  * </ul>
  *
- * <p>진행 상황(2026-12-15): 테스트몰 youho2636에서 이 방식으로 실행 검증이 통과했다. 다만 후보 중 여러 개가 같은 문자열을 만들 수 있어(예: 파라미터가
- * 이미 키 순서면 받은 순서와 정렬이 같다) 어느 방식인지는 아직 모른다. 검증 성공 시 INFO 로그 {@code launch verified ...
- * matched_schemes=[...]}로 맞은 후보 이름을 남기고, 그 로그로 방식을 하나로 좁힌 뒤 확정한다.
+ * <p>판단 근거: 테스트몰 youho2636 실행 로그 {@code launch verified mall_id=youho2636 timestamp_digits=10
+ * matched_schemes=[received-order/raw/base64, sorted/raw/base64]}. 디코딩 값·hex 후보는 맞지 않았고, timestamp는
+ * 10자리였다.
  *
- * <p>테스트몰 실행 쿼리 원문을 받으면 {@link #canonicalString(String)}과 timestamp 단위를 확정하고, 이 주석과
- * LaunchHmacVerifierTest의 "미확정" 표시를 정리한다. 확정 전 테스트몰에서는 cafe24.launch.hmac-mode=REPORT_ONLY로 두면 불일치를
- * 로그로 남기고 통과시킨다(로그에는 일치하는 후보 방식 이름과 가린 쿼리만 남는다). 운영에서는 반드시 ENFORCE이고, prod 프로필에서 REPORT_ONLY는
- * LaunchModeGuard가 막는다.
+ * <p>검증 성공 시 INFO {@code launch verified ... matched_schemes=[...]}는 계속 남긴다. 순서가 하나로 좁혀지는 로그(두 후보 중
+ * 하나만 찍힘)가 나오면 그 방식만 받도록 다시 정리한다. 운영에서는 반드시 ENFORCE이고, prod 프로필에서 REPORT_ONLY는 LaunchModeGuard가
+ * 막는다.
  */
 @Component
 public class LaunchHmacVerifier {
@@ -73,12 +75,10 @@ public class LaunchHmacVerifier {
     }
 
     String received = params.get("hmac");
-    String expected = sign(canonicalString(rawQuery));
     boolean hmacOk =
         received != null
-            && MessageDigest.isEqual(
-                expected.getBytes(StandardCharsets.UTF_8),
-                received.getBytes(StandardCharsets.UTF_8));
+            && (constantTimeEquals(sign(canonicalString(rawQuery)), received)
+                | constantTimeEquals(sign(sortedCanonicalString(rawQuery)), received));
     boolean timeOk = timestampWithinTolerance(params.get("timestamp"));
 
     if (!hmacOk || !timeOk) {
@@ -99,7 +99,7 @@ public class LaunchHmacVerifier {
       }
     }
     if (hmacOk && timeOk) {
-      // 서명 방식 확정용. 후보 8개 중 맞은 방식 이름과 timestamp 자릿수만 남긴다. 서명 값·Client Secret·user_id는 남기지 않는다.
+      // 순서 확정용. 후보 8개 중 맞은 방식 이름과 timestamp 자릿수만 남긴다. 서명 값·Client Secret·user_id는 남기지 않는다.
       log.info(
           "launch verified mall_id={} timestamp_digits={} matched_schemes={}",
           mallId,
@@ -129,7 +129,7 @@ public class LaunchHmacVerifier {
   }
 
   /**
-   * 미확정 서명 방식 후보 중 받은 hmac과 일치하는 것. 값은 남기지 않고 후보 이름만 돌려준다.
+   * 진단용: 서명 방식 후보 중 받은 hmac과 일치하는 것. 값은 남기지 않고 후보 이름만 돌려준다. 순서가 하나로 좁혀지면 정리한다.
    *
    * <p>후보: 받은 순서/키 정렬 × 원문 인코딩/디코딩 값 × Base64/hex.
    */
@@ -146,7 +146,7 @@ public class LaunchHmacVerifier {
       }
     }
     List<String> sorted = new ArrayList<>(pairs);
-    sorted.sort(Comparator.comparing(p -> p.indexOf('=') < 0 ? p : p.substring(0, p.indexOf('='))));
+    sorted.sort(Comparator.comparing(LaunchHmacVerifier::keyOf));
     candidates.put("received-order/raw", String.join("&", pairs));
     candidates.put("sorted/raw", String.join("&", sorted));
     candidates.put("received-order/decoded", decodeAll(pairs));
@@ -180,8 +180,19 @@ public class LaunchHmacVerifier {
     return timestamp == null ? 0 : timestamp.length();
   }
 
-  /** 미확정: 서명 대상 문자열. hmac 파라미터만 빼고 받은 순서·인코딩 그대로 이어 붙인다. */
+  /** 서명 대상 문자열(받은 순서). hmac 파라미터만 빼고 받은 순서·인코딩 그대로 이어 붙인다. */
   static String canonicalString(String rawQuery) {
+    return String.join("&", unsignedPairs(rawQuery));
+  }
+
+  /** 서명 대상 문자열(키 정렬). 인코딩은 원문 그대로 두고 키 이름으로만 정렬한다. 같은 키끼리는 받은 순서를 유지한다. */
+  static String sortedCanonicalString(String rawQuery) {
+    List<String> sorted = unsignedPairs(rawQuery);
+    sorted.sort(Comparator.comparing(LaunchHmacVerifier::keyOf));
+    return String.join("&", sorted);
+  }
+
+  private static List<String> unsignedPairs(String rawQuery) {
     List<String> kept = new ArrayList<>();
     for (String pair : rawQuery.split("&")) {
       if (pair.isEmpty() || pair.startsWith("hmac=") || pair.equals("hmac")) {
@@ -189,7 +200,12 @@ public class LaunchHmacVerifier {
       }
       kept.add(pair);
     }
-    return String.join("&", kept);
+    return kept;
+  }
+
+  private static String keyOf(String pair) {
+    int eq = pair.indexOf('=');
+    return eq < 0 ? pair : pair.substring(0, eq);
   }
 
   String sign(String canonical) {
@@ -207,14 +223,12 @@ public class LaunchHmacVerifier {
     }
   }
 
-  /** 미확정: timestamp 단위. 10자리는 초, 13자리는 밀리초로 본다. */
+  /** timestamp는 10자리 초만 받는다(테스트몰 로그로 확정). 13자리(밀리초)는 거부한다. */
   private boolean timestampWithinTolerance(String timestamp) {
-    if (timestamp == null || !timestamp.matches("\\d{10}|\\d{13}")) {
+    if (timestamp == null || !timestamp.matches("\\d{10}")) {
       return false;
     }
-    long value = Long.parseLong(timestamp);
-    Instant sent =
-        timestamp.length() == 13 ? Instant.ofEpochMilli(value) : Instant.ofEpochSecond(value);
+    Instant sent = Instant.ofEpochSecond(Long.parseLong(timestamp));
     Duration skew = Duration.between(sent, clock.instant()).abs();
     return skew.compareTo(props.launch().timestampTolerance()) <= 0;
   }

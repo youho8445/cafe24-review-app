@@ -9,7 +9,7 @@
   - 운영(데모) 환경 변수에 `ALLOW_INSECURE_LAUNCH`가 없다.
   - 최근 배포의 기동 로그에 `LAUNCH HMAC VERIFICATION IS OFF` 경고 배너가 없다.
   - 서명을 일부러 틀린 실행 URL을 열면 403이 난다.
-- [ ] 실행 서명 방식이 확정됐다(README의 "미확정" 항목 정리, LaunchHmacVerifier 주석 정리).
+- [x] 실행 서명 방식: 인코딩 원문·base64·10자리 초 확정, 순서는 구분 불가라 받은 순서·키 정렬 둘 다 허용(2026-12-15 테스트몰 로그 근거, README 참고).
 - [ ] `TOKEN_ENCRYPTION_KEY`가 운영 전용 값이고 저장소·로그에 없다.
 
 ## 기능

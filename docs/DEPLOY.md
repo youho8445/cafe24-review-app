@@ -14,9 +14,9 @@
    - App URL: `https://<도메인>/cafe24/launch`
    - Redirect URI: `https://<도메인>/cafe24/oauth/callback`
    - 권한: `application.yml`의 `cafe24.scopes` 목록과 대조해 이름을 확정한다(미확인).
-6. **변수(2차, 실제 값)**: `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`를 실제 값으로 바꾸고 재배포한다. 서명 방식 확정 전 테스트몰 확인용으로만 `CAFE24_LAUNCH_HMAC_MODE=REPORT_ONLY`와 `ALLOW_INSECURE_LAUNCH=true`를 함께 넣는다. prod 프로필에서 REPORT_ONLY만 넣으면 앱이 기동을 거부한다.
+6. **변수(2차, 실제 값)**: `CAFE24_CLIENT_ID`, `CAFE24_CLIENT_SECRET`, `CAFE24_REDIRECT_URI`를 실제 값으로 바꾸고 재배포한다. 서명 방식은 확정됐으니 `CAFE24_LAUNCH_HMAC_MODE`는 넣지 않는다(기본 ENFORCE). 서명 문제를 진단할 때만 `REPORT_ONLY`와 `ALLOW_INSECURE_LAUNCH=true`를 함께 잠깐 넣는다. prod 프로필에서 REPORT_ONLY만 넣으면 앱이 기동을 거부한다.
 7. **CI 연동**: Railway 서비스 설정에서 "Wait for CI"를 켜서 GitHub Actions가 통과한 커밋만 배포되게 한다.
-8. **테스트몰 설치**: 테스트몰에서 앱을 실행하고 `launch verification mismatch` 경고의 `matched_schemes`를 본다. 후보 방식 중 맞은 것이 찍히면 그 방식으로 확정하고, 비어 있으면 브라우저에서 실행 URL 원문을 받아 따로 확인한다. 로그에는 hmac 값, user_id, user_name이 `***`로 가려져 남는다. 확정되면 `ENFORCE`로 돌리고 `ALLOW_INSECURE_LAUNCH`를 지운다.
+8. **테스트몰 설치**: 테스트몰에서 앱을 실행하고 INFO `launch verified ... matched_schemes=[...]`가 찍히는지 본다. 403이 나면 위처럼 잠깐 `REPORT_ONLY`로 두고 WARN `launch verification mismatch`의 `matched_schemes`로 원인을 본 뒤 `ENFORCE`로 돌리고 `ALLOW_INSECURE_LAUNCH`를 지운다. 로그에는 hmac 값, user_id, user_name이 남지 않는다.
 9. **심사 요청 전**: [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md)를 전부 확인한다.
 
 ## 변수
