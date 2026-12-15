@@ -61,10 +61,9 @@ $env:TOKEN_ENCRYPTION_KEY    = "<위에서 만든 키>"
 $env:CAFE24_CLIENT_ID        = "<개발자센터 Client ID>"
 $env:CAFE24_CLIENT_SECRET    = "<개발자센터 Client Secret>"
 $env:CAFE24_REDIRECT_URI     = "https://<도메인>/cafe24/oauth/callback"
-# 적립금 권한을 아직 못 받았으면 적립금을 뺀 목록으로 실행한다
+$env:CAFE24_LAUNCH_HMAC_MODE = "REPORT_ONLY"   # 서명 방식 확정 전까지만. 확정되면 줄을 지운다(기본 ENFORCE)
+# 적립금 권한은 개발자센터 권한 추가 목록에 없다. 적립금을 뺀 목록으로 실행한다
 $env:CAFE24_SCOPES           = "mall.read_store,mall.read_order,mall.read_community,mall.write_community,mall.read_application,mall.write_application"
-# 서명 방식은 확정됐으므로 기본 ENFORCE. 진단이 필요할 때만 아래 줄을 넣는다
-# $env:CAFE24_LAUNCH_HMAC_MODE = "REPORT_ONLY"
 ```
 
 - `tunnel` 프로필은 세션 쿠키를 `Secure`, `SameSite=None`으로 둔다. 터널이 https로 받고 `forward-headers-strategy: framework`가 https 스킴을 그대로 넘겨 준다.
@@ -113,7 +112,8 @@ ngrok 화면의 `Forwarding` 줄이 `https://<도메인> -> http://localhost:808
 1. 3번처럼 앱과 ngrok을 켜고, 경고 페이지를 넘겨 둔다.
 2. 개발자센터 STEP 1 개발정보관리 화면 오른쪽 위 **테스트 실행** → 쇼핑몰 ID 입력 → 쇼핑몰 관리자 로그인 → 설치 동의.
 3. 앱 화면(`/app`)이 뜨면 설치 성공. 이후 쇼핑몰관리자 > 앱 > 마이앱에서 다시 열 수 있다.
-4. 서명 방식은 2026-12-15에 확인됐다. ENFORCE에서 실행이 403으로 막히면 카페24가 방식을 바꿨을 수 있다. 그때만 `REPORT_ONLY`로 다시 실행해 `launch verification mismatch` 줄의 `matched_schemes`를 본다. 로그의 hmac 값, user_id, user_name은 `***`로 가려진다.
+4. 터미널 1 로그에서 `matched_schemes`를 본다. 검증에 성공하면 INFO `launch verified ... matched_schemes=[...]`, 실패하면(REPORT_ONLY) WARN `launch verification mismatch ... matched_schemes=[...]`로 찍힌다. 맞은 후보가 하나뿐이면 그 방식으로 확정하고, 여럿이면 다른 쿼리(파라미터 순서·인코딩이 다른 실행)로 다시 본다. 비어 있으면 실행 URL 원문을 따로 받아 확인한다. 로그의 hmac 값, user_id, user_name은 남지 않는다.
+5. 서명 방식이 확정되면 `local.ps1`에서 `CAFE24_LAUNCH_HMAC_MODE` 줄을 지운다(기본 ENFORCE).
 
 운영 중인 쇼핑몰에서는 테스트하지 않는다. 테스트가 끝나면 테스트몰에서 앱을 삭제한다(카페24 권고).
 

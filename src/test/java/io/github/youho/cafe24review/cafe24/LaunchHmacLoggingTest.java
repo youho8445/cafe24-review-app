@@ -21,7 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
-@DisplayName("REPORT_ONLY 로그에 비밀값·서명·개인정보가 남지 않는다")
+@DisplayName("실행 검증 로그에 비밀값·서명·개인정보가 남지 않는다")
 class LaunchHmacLoggingTest {
 
   private static final Instant NOW = Instant.parse("2026-12-14T06:00:00Z");
@@ -84,6 +84,43 @@ class LaunchHmacLoggingTest {
     verifier.verify(query);
 
     assertThat(loggedText()).contains("hmacOk=false").contains("sorted/raw/base64");
+  }
+
+  @Test
+  void 검증에_성공해도_맞은_방식_이름을_INFO로_남기고_서명_값은_남기지_않는다() {
+    LaunchHmacVerifier enforcing =
+        new LaunchHmacVerifier(TestProps.cafe24(HmacMode.ENFORCE), new MutableClock(NOW));
+    String query = LaunchQueries.signed("myshop", NOW, TestProps.CLIENT_SECRET);
+    String receivedHmac = param(query, "hmac");
+
+    enforcing.verify(query);
+
+    assertThat(appender.list)
+        .anySatisfy(e -> {
+          assertThat(e.getLevel()).isEqualTo(ch.qos.logback.classic.Level.INFO);
+          assertThat(e.getFormattedMessage())
+              .contains(
+                  "launch verified",
+                  "mall_id=myshop",
+                  "timestamp_digits=10",
+                  "received-order/raw/base64");
+        });
+    assertThat(loggedText())
+        .doesNotContain(TestProps.CLIENT_SECRET)
+        .doesNotContain(receivedHmac)
+        .doesNotContain("user_id=myshop")
+        .doesNotContain("테스트");
+  }
+
+  @Test
+  void 파라미터가_이미_키_순서면_받은_순서와_정렬_후보가_함께_찍힌다() {
+    LaunchHmacVerifier enforcing =
+        new LaunchHmacVerifier(TestProps.cafe24(HmacMode.ENFORCE), new MutableClock(NOW));
+    String query = LaunchQueries.signed("myshop", NOW, TestProps.CLIENT_SECRET);
+
+    enforcing.verify(query);
+
+    assertThat(loggedText()).contains("received-order/raw/base64", "sorted/raw/base64");
   }
 
   private String loggedText() {
