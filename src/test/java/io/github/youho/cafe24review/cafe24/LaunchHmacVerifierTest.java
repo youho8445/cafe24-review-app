@@ -12,8 +12,8 @@ import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** 미확정: 서명 방식은 2차 자료 기준이다. 테스트몰 실행 쿼리 원문을 받으면 실제 값으로 케이스를 추가한다. */
-@DisplayName("앱 실행 hmac·timestamp 검증 (서명 방식 미확정)")
+/** 서명 방식은 테스트몰 실제 실행 요청으로 확인했다(2026-12-15). 실제 쿼리 원문은 비밀값이 섞여 있어 고정 케이스로 넣지 않는다. */
+@DisplayName("앱 실행 hmac·timestamp 검증")
 class LaunchHmacVerifierTest {
 
   private static final Instant NOW = Instant.parse("2026-12-14T06:00:00Z");

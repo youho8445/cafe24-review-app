@@ -26,11 +26,11 @@ public record Cafe24Properties(
     Duration stateTtl) {
 
   /**
-   * @param hmacMode ENFORCE(기본): 서명이 맞지 않으면 403. REPORT_ONLY: 불일치를 로그로만 남기고 통과. 서명 방식이 미확정인 동안
-   *     테스트몰에서만 쓴다.
+   * @param hmacMode ENFORCE(기본): 서명이 맞지 않으면 403. REPORT_ONLY: 불일치를 로그로만 남기고 통과. 서명 방식이 바뀐 것 같을 때
+   *     테스트몰에서 진단용으로만 쓴다.
    * @param timestampTolerance 실행 timestamp 허용 오차
-   * @param allowInsecure prod 프로필에서 REPORT_ONLY로 기동하려면 true여야 한다(환경변수 ALLOW_INSECURE_LAUNCH). 서명 방식
-   *     확정용 테스트 배포에서만 잠깐 켠다.
+   * @param allowInsecure prod 프로필에서 REPORT_ONLY로 기동하려면 true여야 한다(환경변수 ALLOW_INSECURE_LAUNCH). 진단용
+   *     테스트 배포에서만 잠깐 켠다.
    */
   public record Launch(HmacMode hmacMode, Duration timestampTolerance, boolean allowInsecure) {}
 

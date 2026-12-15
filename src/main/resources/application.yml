@@ -28,7 +28,7 @@ cafe24:
   api-base-url-template: ${CAFE24_API_BASE_URL_TEMPLATE:https://%s.cafe24api.com}
   state-ttl: 10m
   launch:
-    # 미확정: 서명 방식 확정 전 테스트몰에서만 REPORT_ONLY. 운영은 ENFORCE.
+    # 서명 방식은 테스트몰로 확인됨(2026-12-15). REPORT_ONLY는 진단할 때 테스트몰에서만. 운영은 ENFORCE.
     hmac-mode: ${CAFE24_LAUNCH_HMAC_MODE:ENFORCE}
     # prod 프로필에서 REPORT_ONLY는 이 값이 true일 때만 기동된다(LaunchModeGuard).
     allow-insecure: ${ALLOW_INSECURE_LAUNCH:false}

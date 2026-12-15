@@ -6,7 +6,7 @@ import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-/** 2차 자료 방식(미확정)으로 서명한 실행 쿼리를 만든다. */
+/** 카페24 실행 서명 방식(테스트몰로 확인)으로 서명한 실행 쿼리를 만든다. */
 public final class LaunchQueries {
 
   private LaunchQueries() {}
