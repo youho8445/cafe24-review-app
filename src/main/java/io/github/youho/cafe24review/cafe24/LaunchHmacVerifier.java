@@ -41,7 +41,7 @@ import org.springframework.stereotype.Component;
  *       깨지지 않는다.
  * </ul>
  *
- * <p>판단 근거: 테스트몰 youho2636 실행 로그 {@code launch verified mall_id=youho2636 timestamp_digits=10
+ * <p>판단 근거: 테스트 쇼핑몰 실행 로그 {@code launch verified mall_id=<테스트 쇼핑몰> timestamp_digits=10
  * matched_schemes=[received-order/raw/base64, sorted/raw/base64]}. 디코딩 값·hex 후보는 맞지 않았고, timestamp는
  * 10자리였다.
  *

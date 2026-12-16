@@ -1,5 +1,7 @@
 # cafe24-review-app
 
+> **상태 (2026-12-16 종료)**: 개발 범위: 설치·OAuth·토큰 갱신·실행 서명 검증까지 구현 후 종료(포트폴리오용). 리뷰 수집 기능은 미구현.
+
 카페24 쇼핑몰용 구매 후기 수집 앱. 포트폴리오 전용 프로젝트. 1주차 범위는 설치(OAuth), 토큰 보관·갱신, 재연결 화면, CI.
 
 ## 스택
@@ -21,7 +23,7 @@ Java 21, Spring Boot 4.2, JdbcClient, Flyway, TiDB(MySQL 호환, 로컬은 Docke
 
 - **확정**: 인코딩·base64·초. 서명 대상은 받은 쿼리에서 `hmac`만 뺀 나머지를 URL 인코딩된 원문 그대로 `&`로 이은 값이다. HMAC-SHA256, 키는 Client Secret, 결과는 base64다. timestamp는 10자리 초만 받고(허용 오차 ±2시간), 13자리(밀리초)는 거부한다.
 - **순서는 구분 불가 → 두 순서 허용**: 받은 순서와 키 정렬 순서 중 하나만 맞으면 통과시킨다. 둘 다 Client Secret이 있어야 만들 수 있는 서명이라 보안 손실은 없고, 카페24가 보내는 순서를 바꿔도 깨지지 않는다.
-- **판단 근거(테스트몰 youho2636 로그)**: `launch verified mall_id=youho2636 timestamp_digits=10 matched_schemes=[received-order/raw/base64, sorted/raw/base64]`. 카페24가 파라미터를 이미 키 순서로 보내서 두 순서가 같은 문자열이 됐다. 디코딩 값과 hex 후보는 맞지 않았다. 공식 문서에서는 순서 명세를 찾지 못했다.
+- **판단 근거(테스트 쇼핑몰 실행 로그)**: `launch verified mall_id=<테스트 쇼핑몰> timestamp_digits=10 matched_schemes=[received-order/raw/base64, sorted/raw/base64]`. 카페24가 파라미터를 이미 키 순서로 보내서 두 순서가 같은 문자열이 됐다. 디코딩 값과 hex 후보는 맞지 않았다. 공식 문서에서는 순서 명세를 찾지 못했다.
 - 검증 성공 시 INFO `launch verified ... matched_schemes=[...]` 로그는 유지한다. 두 후보 중 하나만 찍히는 실행이 나오면 그 순서만 받도록 다시 정리한다. 로그에는 hmac 값, Client Secret, user_id·user_name이 남지 않는다.
 - 운영은 `ENFORCE`다. prod 프로필에서 `REPORT_ONLY`는 `ALLOW_INSECURE_LAUNCH=true` 없이는 기동되지 않는다.
 
